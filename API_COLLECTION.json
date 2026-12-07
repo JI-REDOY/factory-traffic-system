@@ -1,0 +1,149 @@
+{
+  "info": {
+    "name": "Factory Traffic & Bay Interlock API",
+    "description": "Postman collection for CSI Smart Tech Industrial IoT Assessment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "junctionId", "value": "JUNCTION_A" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/"
+      }
+    },
+    {
+      "name": "List All Junctions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions"
+      }
+    },
+    {
+      "name": "Create Junction",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"JUNCTION_C\",\n  \"name\": \"Assembly Bay Junction C\"\n}"
+        },
+        "url": "{{baseUrl}}/api/junctions"
+      }
+    },
+    {
+      "name": "Get Junction State",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}"
+      }
+    },
+    {
+      "name": "Telemetry - Vehicle Arrived (Truck)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-truck-001\",\n  \"junction_id\": \"{{junctionId}}\",\n  \"vehicle_id\": \"trk-01\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"NORTH\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"sequence_no\": 1,\n  \"timestamp\": 1796587600000\n}"
+        },
+        "url": "{{baseUrl}}/api/telemetry/events"
+      }
+    },
+    {
+      "name": "Telemetry - Emergency Arrived (West)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-emg-001\",\n  \"junction_id\": \"{{junctionId}}\",\n  \"vehicle_id\": \"emg-01\",\n  \"vehicle_type\": \"EMERGENCY\",\n  \"direction\": \"WEST\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"sequence_no\": 1,\n  \"timestamp\": 1796587601000\n}"
+        },
+        "url": "{{baseUrl}}/api/telemetry/events"
+      }
+    },
+    {
+      "name": "Telemetry - Vehicle Cleared",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event_id\": \"evt-clr-001\",\n  \"junction_id\": \"{{junctionId}}\",\n  \"vehicle_id\": \"trk-01\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"NORTH\",\n  \"event_type\": \"VEHICLE_CLEARED\",\n  \"sequence_no\": 2,\n  \"timestamp\": 1796587605000\n}"
+        },
+        "url": "{{baseUrl}}/api/telemetry/events"
+      }
+    },
+    {
+      "name": "Manual Override - Request Green",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"command\": \"MANUAL_GREEN_REQUEST\",\n  \"direction\": \"NORTH\",\n  \"hold_ack\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/commands"
+      }
+    },
+    {
+      "name": "Manual Override - Return to Automatic",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"command\": \"RETURN_TO_AUTOMATIC\"\n}"
+        },
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/commands"
+      }
+    },
+    {
+      "name": "Controller - Send ACK",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"{{junctionId}}\",\n  \"status\": \"ACKED\"\n}"
+        },
+        "url": "{{baseUrl}}/api/controller/ack"
+      }
+    },
+    {
+      "name": "Controller - Simulate OFFLINE (Fail-Safe)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"{{junctionId}}\",\n  \"status\": \"OFFLINE\"\n}"
+        },
+        "url": "{{baseUrl}}/api/controller/ack"
+      }
+    },
+    {
+      "name": "Controller - Recover ONLINE",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"junction_id\": \"{{junctionId}}\",\n  \"status\": \"ONLINE\"\n}"
+        },
+        "url": "{{baseUrl}}/api/controller/ack"
+      }
+    },
+    {
+      "name": "Audit Log History (Filtered)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/junctions/{{junctionId}}/history?event_type=STATE_TRANSITION&direction=NORTH&mode=AUTOMATIC"
+      }
+    }
+  ]
+}
