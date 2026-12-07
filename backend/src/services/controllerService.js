@@ -164,6 +164,14 @@ const processControllerResponse = db.transaction((junctionId, status, commandId 
             WHERE id = ?
         `).run(command.target_state, command.target_direction, now, now, junctionId);
 
+        // Reset wait fairness timer for the direction whose GREEN phase just ended
+        if (junction.actual_state === 'GREEN' && command.target_state === 'YELLOW' && junction.actual_direction) {
+            db.prepare(`
+                UPDATE queues SET last_served_at = ?
+                WHERE junction_id = ? AND direction = ?
+            `).run(now, junctionId, junction.actual_direction);
+        }
+
         db.prepare(`
             INSERT INTO audit_log (junction_id, event_type, direction, from_state, to_state, mode, details, created_at)
             VALUES (?, 'STATE_TRANSITION', ?, ?, ?, ?, ?, ?)

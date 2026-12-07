@@ -208,9 +208,42 @@ const processTelemetryTransaction = db.transaction((payload) => {
         if (newCount === 0) {
             fallbackPriority = null;
             fallbackOldest = null;
-        } else if (vehicle_type === 'EMERGENCY' && fallbackPriority === 'EMERGENCY') {
-            // Re-evaluate fallbackPriority when an emergency clears
-            fallbackPriority = null;
+            // Ensure no stale PRESENT rows remain when queue reaches 0
+            db.prepare(`
+                UPDATE vehicle_states
+                SET status = 'CLEARED', updated_at = ?
+                WHERE junction_id = ? AND direction = ? AND status = 'PRESENT'
+            `).run(now, junction_id, clearDirection);
+        } else {
+            if (!wasPresent) {
+                // Generic clearance (e.g. simulator - Clear button): retire one active vehicle from this bay
+                const candidate = db.prepare(`
+                    SELECT vehicle_id
+                    FROM vehicle_states
+                    WHERE junction_id = ? AND direction = ? AND status = 'PRESENT'
+                    ORDER BY
+                        CASE WHEN vehicle_type = ? THEN 0 ELSE 1 END ASC,
+                        CASE vehicle_type
+                            WHEN 'EMERGENCY' THEN 4
+                            WHEN 'TRUCK' THEN 3
+                            WHEN 'FORKLIFT' THEN 2
+                            ELSE 1
+                        END DESC,
+                        arrived_at ASC
+                    LIMIT 1
+                `).get(junction_id, clearDirection, vehicle_type);
+
+                if (candidate) {
+                    db.prepare(`
+                        UPDATE vehicle_states
+                        SET status = 'CLEARED', updated_at = ?
+                        WHERE junction_id = ? AND vehicle_id = ?
+                    `).run(now, junction_id, candidate.vehicle_id);
+                }
+            }
+            if (vehicle_type === 'EMERGENCY' && fallbackPriority === 'EMERGENCY') {
+                fallbackPriority = null;
+            }
         }
     }
 
@@ -218,9 +251,10 @@ const processTelemetryTransaction = db.transaction((payload) => {
 
     db.prepare(`
         UPDATE queues
-        SET vehicle_count = ?, highest_priority = ?, oldest_wait_since = ?
+        SET vehicle_count = ?, highest_priority = ?, oldest_wait_since = ?,
+            last_served_at = CASE WHEN ? = 0 THEN NULL ELSE last_served_at END
         WHERE junction_id = ? AND direction = ?
-    `).run(metrics.vehicle_count, metrics.highest_priority, metrics.oldest_wait_since, junction_id, direction);
+    `).run(metrics.vehicle_count, metrics.highest_priority, metrics.oldest_wait_since, metrics.vehicle_count, junction_id, direction);
 
     // 6. Record immutable audit log
     db.prepare(`

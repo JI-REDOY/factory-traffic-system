@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS queues (
     vehicle_count     INTEGER NOT NULL DEFAULT 0,
     highest_priority  TEXT,
     oldest_wait_since INTEGER,
+    last_served_at    INTEGER,
     UNIQUE(junction_id, direction),
     FOREIGN KEY (junction_id) REFERENCES junctions(id)
 );

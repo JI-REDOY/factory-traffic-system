@@ -68,6 +68,15 @@ const starvedScore = calculateDirectionScore({ vehicle_count: 1, highest_priorit
 // 1 + 5 + 65 + 50 = 121
 assert.strictEqual(starvedScore, 121);
 
+// Fairness test: after NORTH was just served, waiting WEST must win next cycle
+const fairWinner = selectBestDirection({
+    NORTH: { vehicle_count: 1, highest_priority: 'FORKLIFT', oldest_wait_since: now - 30000, last_served_at: now - 2000 },
+    SOUTH: { vehicle_count: 0 },
+    EAST: { vehicle_count: 0 },
+    WEST: { vehicle_count: 1, highest_priority: 'FORKLIFT', oldest_wait_since: now - 29000, last_served_at: null }
+}, now);
+assert.strictEqual(fairWinner.direction, 'WEST', 'Unserved waiting lane must beat recently served lane');
+
 const emptyWinner = selectBestDirection({
     NORTH: { vehicle_count: 0 },
     SOUTH: { vehicle_count: 0 },

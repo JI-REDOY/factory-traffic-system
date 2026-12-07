@@ -46,9 +46,14 @@ function selectBestDirection(queues, now = Date.now()) {
 
     for (const dir of DIRECTIONS) {
         const queue = queues ? queues[dir] : null;
+        const waitOrigin =
+            queue && queue.last_served_at && queue.oldest_wait_since
+                ? Math.max(queue.oldest_wait_since, queue.last_served_at)
+                : queue?.oldest_wait_since;
+
         const waitTimeSeconds =
-            queue && queue.vehicle_count > 0 && queue.oldest_wait_since
-                ? Math.max(0, (now - queue.oldest_wait_since) / 1000)
+            queue && queue.vehicle_count > 0 && waitOrigin
+                ? Math.max(0, (now - waitOrigin) / 1000)
                 : 0;
 
         const score = calculateDirectionScore(queue, waitTimeSeconds);

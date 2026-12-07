@@ -25,6 +25,7 @@ function ensureColumn(table, column, definition) {
 ensureColumn('junctions', 'desired_direction', 'TEXT');
 ensureColumn('junctions', 'actual_direction', 'TEXT');
 ensureColumn('junctions', 'state_entered_at', 'INTEGER');
+ensureColumn('queues', 'last_served_at', 'INTEGER');
 ensureColumn('controller_commands', 'target_direction', 'TEXT');
 
 console.log('✅ Database connected and tables verified.');
